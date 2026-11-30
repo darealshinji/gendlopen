@@ -133,7 +133,7 @@ public:
     ~gendlopen();
 
     /* return program version string */
-    static constexpr const char *version() { return "1.1"; }
+    static constexpr const char *version() { return "1.2"; }
 
     /* get() / set() an option */
 
