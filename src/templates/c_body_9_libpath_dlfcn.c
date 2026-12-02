@@ -21,8 +21,12 @@ GDO_INLINE void _gdo_libpath_from_handle(void)
     const char *path = (const char *)gdo_hndl.handle;
 
     /* Haiku:
-     * The handle is a pointer to a struct similar to `struct link_map' whose
-     * first entry is a char array holding the full library path (1024 chars max) */
+     * The handle returned by dlopen() is a pointer to a private `struct image_t' whose
+     * first entry is a buffer of type `char[1024]' holding the full library path.
+     * Although the struct is private its first entry has consistently been a char buffer.
+     * For some safety the string length is checked.
+     * See `headers/private/runtime_loader/runtime_loader.h' from the Haiku sources. */
+
     if (path && *path == '/' &&
         (len = strnlen(path, 1024)) < 1024 &&
         _gdo_copy_libpath(path))
