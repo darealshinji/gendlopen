@@ -24,11 +24,12 @@ GDO_INLINE void _gdo_libpath_from_handle(void)
      * The handle returned by dlopen() is a pointer to a private `struct image_t' whose
      * first entry is a buffer of type `char[1024]' holding the full library path.
      * Although the struct is private its first entry has consistently been a char buffer.
-     * For some safety the string length is checked.
+     * For some extra safety we check the string first.
      * See `headers/private/runtime_loader/runtime_loader.h' from the Haiku sources. */
 
     if (path && *path == '/' &&
         (len = strnlen(path, 1024)) < 1024 &&
+        path[len - 1] != '/' &&
         _gdo_copy_libpath(path))
     {
         return;
