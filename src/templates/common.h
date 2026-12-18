@@ -222,10 +222,7 @@ GDO_EXTERN void *dlmopen(Lmid_t lmid, const char *path, int flags);
 
 
 /* enable parsing of /proc/self/maps */
-#if !defined(GDO_HAVE_PROC_SELF_MAPS) && \
-    (defined(GDO_HAVE_DLINFO) || \
-     defined(GDO_HAVE_DLADDR)) && \
-     defined(__linux__)
+#if !defined(GDO_HAVE_PROC_SELF_MAPS) && defined(__linux__)
 # define GDO_HAVE_PROC_SELF_MAPS
 #endif
 

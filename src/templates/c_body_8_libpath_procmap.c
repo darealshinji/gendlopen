@@ -142,3 +142,24 @@ GDO_INLINE bool _gdo_abspath_procmap(uint64_t addr)
 #endif //GDO_HAVE_PROC_SELF_MAPS
 
 
+/* parse /proc/self/maps for absolute path */
+GDO_INLINE void _gdo_libpath_procmap(void)
+{
+#ifdef GDO_HAVE_PROC_SELF_MAPS
+
+    void *addr = NULL;
+
+    if (false
+        || (addr = (void *)GDO_RAWPTR_%%symbol%%) != NULL
+    ) {
+        if (_gdo_abspath_procmap((uint64_t)addr)) {
+            return;
+        }
+    }
+
+#endif //GDO_HAVE_PROC_SELF_MAPS
+
+    gdo_hndl.libpath[0] = 0;
+}
+
+
