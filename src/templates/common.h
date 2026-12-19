@@ -227,6 +227,20 @@ GDO_EXTERN void *dlmopen(Lmid_t lmid, const char *path, int flags);
 #endif
 
 
+/* We can use dlinfo(), dladdr() or /proc/self/maps to receive
+ * the library path. Windows and AIX have their own API.
+ * On Haiku we can use the library handle directly (ugly hack).
+ * Otherwise there is no implementation. */
+#if defined(GDO_HAVE_DLINFO) || \
+    defined(GDO_HAVE_DLADDR) || \
+    defined(GDO_HAVE_PROC_SELF_MAPS) || \
+    defined(_WIN32) || \
+    defined(_AIX) || \
+    defined(__HAIKU__)
+# define GDO_HAVE_LIBRARY_PATH
+#endif
+
+
 /* GCC specific attributes */
 #ifdef __GNUC__
 # define GDO_GCC_ATTRIBUTE(x)  __attribute__ ((x))

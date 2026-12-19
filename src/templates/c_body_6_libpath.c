@@ -1,18 +1,21 @@
 /*****************************************************************************/
 /*                        get the loaded library path                        */
 /*****************************************************************************/
-GDO_INLINE bool _gdo_library_path(void);
+#if !defined(GDO_HAVE_LIBRARY_PATH)
 
 GDO_LINKAGE const gdo_char_t *gdo_library_path(void)
 {
-#if defined(GDO_HAVE_DLINFO) || \
-    defined(GDO_HAVE_DLADDR) || \
-    defined(GDO_HAVE_PROC_SELF_MAPS) || \
-    defined(GDO_WINAPI) || \
-    defined(GDO_DLFCN_WIN32) || \
-    defined(__HAIKU__) || \
-    defined(_AIX)
+    _gdo_save_to_errbuf("function not implemented");
+    return NULL;
+}
 
+#else //GDO_HAVE_LIBRARY_PATH
+
+GDO_INLINE void _gdo_libpath_any_method(bool);
+
+
+GDO_LINKAGE const gdo_char_t *gdo_library_path(void)
+{
     _gdo_clear_error();
 
     if (!gdo_lib_is_loaded()) {
@@ -20,25 +23,32 @@ GDO_LINKAGE const gdo_char_t *gdo_library_path(void)
         return NULL;
     }
 
-    if (gdo_hndl.libpath[0] != 0 || _gdo_library_path()) {
+    /* return if library path was already saved */
+    if (gdo_hndl.libpath[0] != 0) {
         return gdo_hndl.libpath;
     }
 
-#else
+    /* first try to get absolute library path
+     * and ignore relative path results */
+    _gdo_libpath_any_method(true);
 
-    _gdo_save_to_errbuf("function not implemented");
-
+#if !defined(_WIN32)
+    /* try to get relative library path */
+    if (gdo_hndl.libpath[0] == 0) {
+        _gdo_libpath_any_method(false);
+    }
 #endif
 
-    /* error */
-    return NULL;
+    if (gdo_hndl.libpath[0] == 0) {
+        _gdo_save_to_errbuf(_T("failed to get library path"));
+        return NULL;
+    }
+
+    _gdo_clear_error();
+
+    return gdo_hndl.libpath;
 }
 
-
-#if defined(GDO_HAVE_DLINFO) || \
-    defined(GDO_HAVE_DLADDR) || \
-    defined(GDO_HAVE_PROC_SELF_MAPS) || \
-    defined(__HAIKU__)
 
 GDO_INLINE bool _gdo_copy_libpath(const char *path)
 {
@@ -52,12 +62,13 @@ GDO_INLINE bool _gdo_copy_libpath(const char *path)
     return false;
 }
 
-#endif
-
 
 /* receive libary path directly from the handle returned by dlopen() */
 GDO_INLINE void _gdo_libpath_from_handle(void)
 {
+    /* function may be unused */
+    GDO_UNUSED(_gdo_copy_libpath);
+
 #ifdef GDO_WINAPI
 
     /* use GetModuleFileName() to get the path */
