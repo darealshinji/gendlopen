@@ -11,11 +11,15 @@ GDO_LINKAGE const gdo_char_t *gdo_library_path(void)
 
 #else //GDO_HAVE_LIBRARY_PATH
 
+GDO_INLINE bool _gdo_copy_libpath(const char *path);
 GDO_INLINE void _gdo_libpath_any_method(bool);
 
 
 GDO_LINKAGE const gdo_char_t *gdo_library_path(void)
 {
+    /* function may be unused */
+    GDO_UNUSED(_gdo_copy_libpath);
+
     _gdo_clear_error();
 
     if (!gdo_lib_is_loaded()) {
@@ -66,9 +70,6 @@ GDO_INLINE bool _gdo_copy_libpath(const char *path)
 /* receive libary path directly from the handle returned by dlopen() */
 GDO_INLINE void _gdo_libpath_from_handle(void)
 {
-    /* function may be unused */
-    GDO_UNUSED(_gdo_copy_libpath);
-
 #ifdef GDO_WINAPI
 
     /* use GetModuleFileName() to get the path */

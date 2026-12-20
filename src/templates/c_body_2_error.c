@@ -87,7 +87,10 @@ GDO_LINKAGE const gdo_char_t *gdo_last_error(void)
 
     gdo_char_t *buf = NULL;
 
-    FormatMessage(GDO_FORMAT_MESSAGE_FLAGS,
+    FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER |
+                  FORMAT_MESSAGE_FROM_SYSTEM |
+                  FORMAT_MESSAGE_IGNORE_INSERTS |
+                  FORMAT_MESSAGE_MAX_WIDTH_MASK,
                   NULL,
                   gdo_hndl.last_errno,
                   MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),

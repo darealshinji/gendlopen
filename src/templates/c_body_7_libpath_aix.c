@@ -79,7 +79,7 @@ GDO_INLINE void _gdo_libpath_aix(void)
 {
 #ifdef _AIX
 
-    uint8_t buf[GDO_AIX_LOADQUERY_BUFLEN];
+    uint8_t buf[16*1024];
 
     if (gdo_no_symbols_loaded()) {
         _gdo_save_to_errbuf("no symbols were loaded");

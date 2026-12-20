@@ -122,21 +122,6 @@ typedef void *gdo_hmod_t;
 #endif
 
 
-#ifdef _AIX
-# define GDO_AIX_LOADQUERY_BUFLEN (16*1024)  /* loadquery() buffer length */
-#endif
-
-
-/* flags to use on FormatMessage() */
-#ifdef GDO_WINAPI
-# define GDO_FORMAT_MESSAGE_FLAGS \
-    (FORMAT_MESSAGE_ALLOCATE_BUFFER | \
-     FORMAT_MESSAGE_FROM_SYSTEM | \
-     FORMAT_MESSAGE_IGNORE_INSERTS | \
-     FORMAT_MESSAGE_MAX_WIDTH_MASK)
-#endif
-
-
 /* dladdr(3); n/a on Windows (WINAPI) and AIX */
 #if !defined(GDO_WINAPI) && \
     !defined(_AIX)
@@ -256,7 +241,7 @@ GDO_EXTERN void *dlmopen(Lmid_t lmid, const char *path, int flags);
 # define GDO_WRAP(x)    x
 # else
 /* declare as prefixed inline functions by default */
-# define GDO_WRAP_DECL  static inline
+# define GDO_WRAP_DECL  GDO_INLINE
 # define GDO_WRAP(x)    GDO_WRAP_##x
 #endif
 

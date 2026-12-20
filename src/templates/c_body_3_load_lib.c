@@ -51,7 +51,7 @@ GDO_LINKAGE bool gdo_load_lib_name_and_symbols(const gdo_char_t *filename)
 /*****************************************************************************/
 GDO_INLINE void _gdo_load_library(const gdo_char_t *filename, int flags, bool new_namespace);
 #ifdef GDO_WINAPI
-GDO_INLINE HMODULE _gdo_load_library_ex(const gdo_char_t *filename, int flags);
+GDO_INLINE gdo_hmod_t _gdo_load_library_ex(const gdo_char_t *filename, int flags);
 #else
 GDO_INLINE gdo_hmod_t _gdo_call_dlopen(const char *filename, int flags, bool new_namespace);
 #endif
@@ -143,14 +143,14 @@ GDO_INLINE wchar_t *_gdo_mbstowcs(const char *filename)
 }
 # endif //!_GDO_TARGET_WIDECHAR && GDO_CONVERT_FILENAME
 
-GDO_INLINE HMODULE _gdo_load_library_ex(const gdo_char_t *filename, int flags)
+GDO_INLINE gdo_hmod_t _gdo_load_library_ex(const gdo_char_t *filename, int flags)
 {
 #if !defined(_GDO_TARGET_WIDECHAR) && defined(GDO_CONVERT_FILENAME)
     /* convert filename to wchar_t and use it on LoadLibraryExW() */
     wchar_t *wcs = _gdo_mbstowcs(filename);
 
     if (wcs) {
-        HMODULE handle = LoadLibraryExW(wcs, NULL, flags);
+        gdo_hmod_t handle = LoadLibraryExW(wcs, NULL, flags);
         free(wcs);
         return handle;
     }

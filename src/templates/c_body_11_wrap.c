@@ -7,17 +7,6 @@ void _gdo_noop(void)
 {}
 
 
-/* strstr() / wcsstr() */
-GDO_INLINE const gdo_char_t *_gdo_tcsstr(const gdo_char_t *haystack, const gdo_char_t *needle)
-{
-#ifdef _WIN32
-    return _tcsstr(haystack, needle);
-#else
-    return strstr(haystack, needle);
-#endif
-}
-
-
 GDO_INLINE void _gdo_print_error(const gdo_char_t *fmt, const gdo_char_t *sym, const gdo_char_t *msg)
 {
 #ifdef _WIN32
@@ -44,7 +33,7 @@ GDO_INLINE void _gdo_print_error(const gdo_char_t *fmt, const gdo_char_t *sym, c
 #ifdef GDO_ENABLE_AUTOLOAD
 GDO_LINKAGE void _gdo_wrap_autoload(int load, const gdo_char_t *sym)
 {
-    const gdo_char_t *msg;
+    const gdo_char_t *msg, *p;
 
     /* set auto-release, ignore errors */
     gdo_enable_autorelease();
@@ -70,7 +59,13 @@ GDO_LINKAGE void _gdo_wrap_autoload(int load, const gdo_char_t *sym)
 
     msg = gdo_last_error();
 
-    if (_gdo_tcsstr(msg, GDO_DEFAULT_LIB)) {
+#ifdef _WIN32
+    p = _tcsstr(msg, GDO_DEFAULT_LIB);
+#else
+    p = strstr(msg, GDO_DEFAULT_LIB);
+#endif
+
+    if (p != NULL) {
         /* library name is already part of error message */
         _gdo_print_error(_T("error: %s: %s"), sym, msg);
     } else {

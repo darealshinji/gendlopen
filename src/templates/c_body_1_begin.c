@@ -15,11 +15,13 @@
 #endif
 
 #ifdef GDO_HAVE_PROC_SELF_MAPS
+# ifdef __linux__
+#  include <linux/fs.h>
+# endif
 # include <ctype.h>
 # include <errno.h>
 # include <fcntl.h>
 # include <inttypes.h>
-# include <linux/fs.h>
 # include <sys/ioctl.h>
 # include <unistd.h>
 #endif

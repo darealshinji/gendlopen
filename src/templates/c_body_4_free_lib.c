@@ -8,7 +8,7 @@ GDO_LINKAGE bool gdo_free_lib(void)
     return _gdo_free_lib(true);
 }
 
-GDO_INLINE bool _gdo_call_dlclose(gdo_hmod_t handle)
+GDO_INLINE bool _gdo_free_libhandle(gdo_hmod_t handle)
 {
 #ifdef GDO_WINAPI
     return (FreeLibrary(handle) == TRUE);
@@ -19,18 +19,19 @@ GDO_INLINE bool _gdo_call_dlclose(gdo_hmod_t handle)
 
 GDO_LINKAGE bool _gdo_free_lib(bool return_on_error)
 {
+    const gdo_char_t *msg = NULL;
+#ifdef GDO_WINAPI
+    msg = _T("FreeLibrary()");
+#endif
+
     _gdo_clear_error();
 
-    if (gdo_lib_is_loaded()) {
-        if (!_gdo_call_dlclose(gdo_hndl.handle) && return_on_error)
-        {
-#ifdef GDO_WINAPI
-            _gdo_save_error(_T("FreeLibrary()"));
-#else
-            _gdo_save_error(NULL);
-#endif
-            return false;
-        }
+    if (gdo_lib_is_loaded() &&
+        !_gdo_free_libhandle(gdo_hndl.handle) &&
+        return_on_error)
+    {
+        _gdo_save_error(msg);
+        return false;
     }
 
     gdo_hndl.libpath[0] = 0;
