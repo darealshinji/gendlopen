@@ -142,7 +142,6 @@ void gendlopen::create_template_lists(std::string &header, std::string &body)
         load_template(t::c_body_7, body);
         load_template(t::c_body_8, body);
         load_template(t::c_body_9, body);
-        load_template(t::c_body_10, body);
 
         if (m_parameter_names == param::skip) {
             add_msg(header, t::filename_c_header_wrap);

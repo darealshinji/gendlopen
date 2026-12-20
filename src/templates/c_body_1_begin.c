@@ -5,6 +5,7 @@
 # pragma comment(lib, "user32.lib")  /* dependency for MessageBox() */
 #endif
 
+#include <ctype.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,10 +19,8 @@
 # ifdef __linux__
 #  include <linux/fs.h>
 # endif
-# include <ctype.h>
 # include <errno.h>
 # include <fcntl.h>
-# include <inttypes.h>
 # include <sys/ioctl.h>
 # include <unistd.h>
 #endif

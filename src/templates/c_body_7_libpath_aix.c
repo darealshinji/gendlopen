@@ -33,6 +33,7 @@ GDO_INLINE const char *_gdo_aix_parse_ldinfo(uint8_t *buf, size_t size, uint8_t 
     return path;
 }
 
+
 GDO_INLINE bool _gdo_libpath_from_symptr(uint8_t *buf, size_t size, uint8_t *sym)
 {
     const char *path, *member;
@@ -60,25 +61,15 @@ GDO_INLINE bool _gdo_libpath_from_symptr(uint8_t *buf, size_t size, uint8_t *sym
         snprintf(gdo_hndl.libpath, len, "%s(%s)", path, member);
     } else {
         /* path is not an archive */
-        len = strlen(path) + 1; /* + NUL byte */
-
-        if (len > GDO_BUFLEN) {
-            return false;
-        }
-
-        memcpy(gdo_hndl.libpath, path, len);
+        _gdo_copy_libpath(path);
     }
 
-    return true;
+    return _gdo_libpath_found(force_abspath);
 }
 
-#endif //_AIX
 
-
-GDO_INLINE void _gdo_libpath_aix(void)
+GDO_INLINE bool _gdo_libpath_aix(bool force_abspath)
 {
-#ifdef _AIX
-
     uint8_t buf[16*1024];
 
     if (gdo_no_symbols_loaded()) {
@@ -88,15 +79,15 @@ GDO_INLINE void _gdo_libpath_aix(void)
 
     if (loadquery(L_GETINFO, buf, sizeof(buf)) != -1) {
         if (false
-            || _gdo_libpath_from_symptr(buf, sizeof(buf), (uint8_t *)GDO_RAWPTR_%%symbol%%)
+            || _gdo_libpath_from_symptr(buf, sizeof(buf), (uint8_t *)GDO_RAWPTR_%%symbol%%, force_abspath)
         ) {
-            return;
+            return true;
         }
     }
 
-#endif //_AIX
-
-    gdo_hndl.libpath[0] = 0;
+    return false;
 }
+
+#endif //_AIX
 
 

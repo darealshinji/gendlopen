@@ -5,30 +5,30 @@ GDO_INLINE bool _gdo_procmap_ioctl(uint64_t addr)
 # ifdef PROCMAP_QUERY
 
     /* use ioctl() to parse /proc/self/maps */
-
     struct procmap_query q;
 
     int fd = open("/proc/self/maps", O_RDONLY | O_NONBLOCK);
 
-    if (fd != -1) {
-        memset(&q, 0, sizeof(struct procmap_query));
-
-        q.size          = sizeof(struct procmap_query);
-        q.query_flags   = PROCMAP_QUERY_FILE_BACKED_VMA;
-        q.query_addr    = addr;                     /* find this address */
-        q.vma_name_size = GDO_BUFLEN;               /* in: buffer size; out: saved path length + NUL byte */
-        q.vma_name_addr = (__u64)gdo_hndl.libpath;  /* buffer to save pathname */
-
-        if (ioctl(fd, PROCMAP_QUERY, &q) == 0 &&
-            q.vma_name_size > 0 &&
-            gdo_hndl.libpath[0] == '/')
-        {
-            close(fd);
-            return true;
-        }
-
-        close(fd);
+    if (fd == -1) {
+        return false;
     }
+
+    gdo_hndl.libpath[0] = 0;
+
+    memset(&q, 0, sizeof(struct procmap_query));
+
+    q.size          = sizeof(struct procmap_query);
+    q.query_flags   = PROCMAP_QUERY_FILE_BACKED_VMA;
+    q.query_addr    = addr;                     /* find this address */
+    q.vma_name_size = GDO_BUFLEN;               /* in: buffer size; out: saved path length + NUL byte */
+    q.vma_name_addr = (__u64)gdo_hndl.libpath;  /* buffer to save pathname */
+
+    if (ioctl(fd, PROCMAP_QUERY, &q) == 0 && q.vma_name_size > 0) {
+        close(fd);
+        return true;
+    }
+
+    close(fd);
 
 # else
 
@@ -113,11 +113,9 @@ GDO_INLINE bool _gdo_abspath_procmap(uint64_t addr)
     FILE *fp;
     char *path;
 
-    if (_gdo_procmap_ioctl(addr)) {
+    if (_gdo_procmap_ioctl(addr) && _gdo_libpath_found(true)) {
         return true;
     }
-
-    gdo_hndl.libpath[0] = 0;
 
     /* parse /proc/self/maps line by line */
 
@@ -130,22 +128,26 @@ GDO_INLINE bool _gdo_abspath_procmap(uint64_t addr)
     path = _gdo_procmap_file(fp, addr);
     fclose(fp);
 
-    if (path && *path && _gdo_copy_libpath(path)) {
+    if (path && *path &&
+        _gdo_copy_libpath(path) &&
+        _gdo_libpath_found(true))
+    {
         free(path);
         return true;
     }
 
     free(path);
+
     return false;
 }
 
-#endif //GDO_HAVE_PROC_SELF_MAPS
-
 
 /* parse /proc/self/maps for absolute path */
-GDO_INLINE void _gdo_libpath_procmap(void)
+GDO_INLINE bool _gdo_libpath_procmap(bool force_abspath)
 {
-#ifdef GDO_HAVE_PROC_SELF_MAPS
+    if (!force_abspath) {
+        return false;
+    }
 
     void *addr = NULL;
 
@@ -153,13 +155,13 @@ GDO_INLINE void _gdo_libpath_procmap(void)
         || (addr = (void *)GDO_RAWPTR_%%symbol%%) != NULL
     ) {
         if (_gdo_abspath_procmap((uint64_t)addr)) {
-            return;
+            return true;
         }
     }
 
-#endif //GDO_HAVE_PROC_SELF_MAPS
-
-    gdo_hndl.libpath[0] = 0;
+    return false;
 }
+
+#endif //GDO_HAVE_PROC_SELF_MAPS
 
 
