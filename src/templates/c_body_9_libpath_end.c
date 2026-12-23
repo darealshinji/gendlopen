@@ -64,36 +64,41 @@ GDO_INLINE bool _gdo_libpath_dladdr(bool force_abspath)
 
 GDO_INLINE bool _gdo_libpath_any_method(bool force_abspath)
 {
+    /* first try GetModuleFileName() on Windows */
 #ifdef _WIN32
-    if (_gdo_libpath_win32(force_abspath)) {
+    if (_gdo_libpath_win32_handle(force_abspath)) {
         return true;
     }
 #endif
 
+    /* dlfcn */
 #ifdef GDO_HAVE_DLINFO
     if (_gdo_libpath_dlinfo(force_abspath)) {
         return true;
     }
 #endif
-
 #ifdef GDO_HAVE_DLADDR
     if (_gdo_libpath_dladdr(force_abspath)) {
         return true;
     }
 #endif
 
+    /* OS specific */
 #ifdef _AIX
     if (_gdo_libpath_aix(force_abspath)) {
         return true;
     }
-#endif
-
-#ifdef __HAIKU__
-    if (_gdo_libpath_haiku(force_abspath)) {
+#elif defined(__HAIKU__)
+    if (_gdo_libpath_haiku_hack(force_abspath)) {
+        return true;
+    }
+#elif defined(__OpenBSD__)
+    if (_gdo_libpath_openbsd_hack(force_abspath)) {
         return true;
     }
 #endif
 
+    /* Linux, potentially others too */
 #ifdef GDO_HAVE_PROC_SELF_MAPS
     if (_gdo_libpath_procmap(force_abspath)) {
         return true;

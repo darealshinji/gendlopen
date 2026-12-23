@@ -162,7 +162,7 @@ GDO_EXTERN int dladdr(const void *addr, Dl_info *info);
 # define GDO_HAVE_DLINFO
 #endif
 
-#ifdef GDO_HAVE_DLINFO
+#if defined(GDO_HAVE_DLINFO) || defined(__OpenBSD__)
 # include <link.h> /* link map */
 #endif
 
@@ -214,14 +214,15 @@ GDO_EXTERN void *dlmopen(Lmid_t lmid, const char *path, int flags);
 
 /* We can use dlinfo(), dladdr() or /proc/self/maps to receive
  * the library path. Windows and AIX have their own API.
- * On Haiku we can use the library handle directly (ugly hack).
+ * On Haiku and OpenBSD we can use the library handle directly (ugly hack).
  * Otherwise there is no implementation. */
 #if defined(GDO_HAVE_DLINFO) || \
     defined(GDO_HAVE_DLADDR) || \
     defined(GDO_HAVE_PROC_SELF_MAPS) || \
     defined(_WIN32) || \
     defined(_AIX) || \
-    defined(__HAIKU__)
+    defined(__HAIKU__) || \
+    defined(__OpenBSD__)
 # define GDO_HAVE_LIBRARY_PATH
 #endif
 
