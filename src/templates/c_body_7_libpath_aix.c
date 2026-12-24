@@ -34,7 +34,7 @@ GDO_INLINE const char *_gdo_aix_parse_ldinfo(uint8_t *buf, size_t size, uint8_t 
 }
 
 
-GDO_INLINE bool _gdo_libpath_from_symptr(uint8_t *buf, size_t size, uint8_t *sym)
+GDO_INLINE bool _gdo_libpath_from_symptr(uint8_t *buf, size_t size, uint8_t *sym, bool force_abspath)
 {
     const char *path, *member;
     size_t len;
@@ -46,12 +46,12 @@ GDO_INLINE bool _gdo_libpath_from_symptr(uint8_t *buf, size_t size, uint8_t *sym
     member = NULL;
     path = _gdo_aix_parse_ldinfo(buf, size, sym, (const char **)&member);
 
-    if (!path) {
+    if (!_gdo_libpath_found(path, force_abspath)) {
         return false;
     }
 
     /* check for an archive member name */
-    if (member && member[0] != 0) {
+    if (member && *member != 0) {
         len = strlen(path) + strlen(member) + 3; /* + parentheses and NUL byte */
 
         if (len > GDO_BUFLEN) {
@@ -59,12 +59,11 @@ GDO_INLINE bool _gdo_libpath_from_symptr(uint8_t *buf, size_t size, uint8_t *sym
         }
 
         snprintf(gdo_hndl.libpath, len, "%s(%s)", path, member);
-    } else {
-        /* path is not an archive */
-        _gdo_copy_libpath(path);
+        return true;
     }
 
-    return _gdo_libpath_found(force_abspath);
+    /* path is not an archive */
+    return _gdo_copy_libpath(path);
 }
 
 

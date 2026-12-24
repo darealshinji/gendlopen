@@ -113,7 +113,9 @@ GDO_INLINE bool _gdo_abspath_procmap(uint64_t addr)
     FILE *fp;
     char *path;
 
-    if (_gdo_procmap_ioctl(addr) && _gdo_libpath_found(true)) {
+    if (_gdo_procmap_ioctl(addr) &&
+        _gdo_libpath_found(gdo_hndl.libpath, true))
+    {
         return true;
     }
 
@@ -128,9 +130,8 @@ GDO_INLINE bool _gdo_abspath_procmap(uint64_t addr)
     path = _gdo_procmap_file(fp, addr);
     fclose(fp);
 
-    if (path && *path &&
-        _gdo_copy_libpath(path) &&
-        _gdo_libpath_found(true))
+    if (_gdo_libpath_found(path, true) &&
+        _gdo_copy_libpath(path))
     {
         free(path);
         return true;

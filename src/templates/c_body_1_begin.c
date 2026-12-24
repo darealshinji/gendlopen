@@ -6,7 +6,6 @@
 #endif
 
 #include <ctype.h>
-#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +20,7 @@
 # endif
 # include <errno.h>
 # include <fcntl.h>
+# include <inttypes.h>
 # include <sys/ioctl.h>
 # include <unistd.h>
 #endif

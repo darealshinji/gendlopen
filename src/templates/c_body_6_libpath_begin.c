@@ -12,15 +12,14 @@ GDO_LINKAGE const gdo_char_t *gdo_library_path(void)
 #else //GDO_HAVE_LIBRARY_PATH
 
 GDO_INLINE bool _gdo_copy_libpath(const char *);
-GDO_INLINE bool _gdo_libpath_found(bool);
+GDO_INLINE bool _gdo_libpath_found(const gdo_char_t *, bool);
 GDO_INLINE bool _gdo_libpath_any_method(bool);
 
 
 GDO_LINKAGE const gdo_char_t *gdo_library_path(void)
 {
-    /* these functions may be unused */
+    /* function may be unused */
     GDO_UNUSED(_gdo_copy_libpath);
-    GDO_UNUSED(_gdo_libpath_found);
 
     _gdo_clear_error();
 
@@ -65,31 +64,33 @@ GDO_INLINE bool _gdo_copy_libpath(const char *path)
 }
 
 
-GDO_INLINE bool _gdo_libpath_found(bool force_abspath)
+GDO_INLINE bool _gdo_libpath_found(const gdo_char_t *path, bool force_abspath)
 {
+    if (!path || *path == 0) {
+        return false;
+    }
+
     if (!force_abspath) {
-        return gdo_hndl.libpath[0] != 0;
+        return true;
     }
 
     /* check if path is absolute */
 
 #ifdef _WIN32
 
-    gdo_char_t *p = gdo_hndl.libpath;
-
     /* skip leading namespace specifier */
-    if (_tcsncmp(p, _T("\\" "\\" "?" "\\"), 4) == 0 || /* "\\?\" file namespace */
-        _tcsncmp(p, _T("\\" "\\" "." "\\"), 4) == 0 || /* "\\.\" device namespace */
-        _tcsncmp(p, _T("\\" "?"  "?" "\\"), 4) == 0)   /* "\??\" NT namespace? */
+    if (_tcsncmp(path, _T("\\" "\\" "?" "\\"), 4) == 0 || /* "\\?\" file namespace */
+        _tcsncmp(path, _T("\\" "\\" "." "\\"), 4) == 0 || /* "\\.\" device namespace */
+        _tcsncmp(path, _T("\\" "?"  "?" "\\"), 4) == 0)   /* "\??\" NT namespace? */
     {
-        p += 4;
+        path += 4;
     }
 
     /* drive letter + colon + separator, i.e. "C:\" or "z:/" */
-    if (_tcsnlen(p, 3) == 3 &&
-        _istalpha(p[0]) &&
-        p[1] == _T(':') &&
-        (p[2] == _T('\\') || p[2] == _T('/')))
+    if (_tcsnlen(path, 3) == 3 &&
+        _istalpha(*path) &&
+        path[1] == _T(':') &&
+        (path[2] == _T('\\') || path[2] == _T('/')))
     {
         return true;
     }
@@ -98,30 +99,19 @@ GDO_INLINE bool _gdo_libpath_found(bool force_abspath)
 
 #else
 
-    return gdo_hndl.libpath[0] == '/';
+    return (*path == '/');
 
 #endif //!_WIN32
 }
 
 
-#ifdef _WIN32
-GDO_INLINE bool _gdo_libpath_win32_handle(bool force_abspath)
-{
 #ifdef GDO_WINAPI
-
+GDO_INLINE bool _gdo_libpath_winapi(bool force_abspath)
+{
     DWORD nSize = GetModuleFileName(gdo_hndl.handle, gdo_hndl.libpath, GDO_BUFLEN);
 
-#elif defined(GDO_DLFCN_WIN32)
-
-    /* dlfcn-win32:
-     * The handle returned by dlopen() is a `HMODULE' casted to `void *',
-     * so we can directly use GetModuleFileNameA() to receive the DLL path. */
-    DWORD nSize = GetModuleFileNameA((HMODULE)gdo_hndl.handle, gdo_hndl.libpath, GDO_BUFLEN);
-
-#endif //!GDO_DLFCN_WIN32
-
     if (nSize > 0 && nSize < GDO_BUFLEN &&
-        _gdo_libpath_found(force_abspath))
+        _gdo_libpath_found(gdo_hndl.libpath, force_abspath))
     {
         return true;
     }
@@ -130,69 +120,8 @@ GDO_INLINE bool _gdo_libpath_win32_handle(bool force_abspath)
 
     return false;
 }
-#endif //_WIN32
+#endif //GDO_WINAPI
 
 
-#ifdef __HAIKU__
-GDO_INLINE bool _gdo_libpath_haiku_hack(bool force_abspath)
-{
-# if !defined(GDO_HAVE_DLINFO)
-
-    size_t len;
-    const char *path = (const char *)gdo_hndl.handle;
-
-    /* The handle returned by dlopen() is a pointer to a private `struct image_t' whose
-     * first entry is a buffer of type `char[1024]' holding the full library path.
-     * Although the struct is private its first entry has consistently been a char buffer.
-     * For some extra safety we check the string first.
-     * See `headers/private/runtime_loader/runtime_loader.h' from the Haiku sources. */
-
-    if (path && *path == '/' &&
-        (len = strnlen(path, 1024)) < 1024 &&
-        path[len - 1] != '/' &&
-        _gdo_copy_libpath(path))
-    {
-        return true;
-    }
-
-# endif //!GDO_HAVE_DLINFO
-
-    /* always absolute path */
-    GDO_UNUSED(force_abspath);
-
-    gdo_hndl.libpath[0] = 0;
-
-    return false;
-}
-#endif //__HAIKU__
-
-
-#ifdef __OpenBSD__
-GDO_INLINE bool _gdo_libpath_openbsd_hack(bool force_abspath)
-{
-# if !defined(GDO_HAVE_DLINFO)
-
-    /* Like many implementations of dlopen() the returned handle is a pointer to
-     * a struct whose first entries are compatible with `struct link_map *'.
-     * Although the struct is private this has consistently been the case so far.  */
-
-    struct link_map *lm = (struct link_map *)gdo_hndl.handle;
-
-    if (lm->l_name &&
-        lm->l_name[0] == '/' &&
-        _gdo_copy_libpath(lm->l_name))
-    {
-        return true;
-    }
-
-# endif //!GDO_HAVE_DLINFO
-
-    /* always absolute path */
-    GDO_UNUSED(force_abspath);
-    gdo_hndl.libpath[0] = 0;
-
-    return false;
-}
-#endif //__OpenBSD__
 
 

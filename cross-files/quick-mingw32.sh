@@ -2,7 +2,7 @@
 set -e
 set -x
 
-cd ..
+cd "$(dirname -- "$0")/.."
 
 mkdir build
 meson setup -Denable_tests=true \

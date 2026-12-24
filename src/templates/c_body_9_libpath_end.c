@@ -11,17 +11,14 @@ GDO_INLINE bool _gdo_libpath_dlinfo(bool force_abspath)
         if (force_abspath &&
             lm->l_name[0] != '/' &&
             lm->l_addr != 0 &&
-            _gdo_abspath_procmap(lm->l_addr) &&
-            _gdo_libpath_found(force_abspath))
+            _gdo_abspath_procmap(lm->l_addr))
         {
             return true;
         }
 # endif
 
-        if (_gdo_copy_libpath(lm->l_name) &&
-            _gdo_libpath_found(force_abspath))
-        {
-            return true;
+        if (_gdo_libpath_found(lm->l_name, force_abspath)) {
+            return _gdo_copy_libpath(lm->l_name);
         }
     }
 
@@ -36,12 +33,9 @@ GDO_INLINE bool _gdo_call_dladdr(const void *addr, bool force_abspath)
     Dl_info info;
 
     if (addr && dladdr(addr, &info) != 0 &&
-        info.dli_fname &&
-        info.dli_fname[0] != 0 &&
-        _gdo_copy_libpath(info.dli_fname) &&
-        _gdo_libpath_found(force_abspath))
+        _gdo_libpath_found(info.dli_fname, force_abspath))
     {
-        return true;
+        return _gdo_copy_libpath(info.dli_fname);
     }
 
     return false;
@@ -64,12 +58,8 @@ GDO_INLINE bool _gdo_libpath_dladdr(bool force_abspath)
 
 GDO_INLINE bool _gdo_libpath_any_method(bool force_abspath)
 {
-    /* first try GetModuleFileName() on Windows */
-#ifdef _WIN32
-    if (_gdo_libpath_win32_handle(force_abspath)) {
-        return true;
-    }
-#endif
+    /* For security and maintainance reason use only public API
+     * and don't peek into the returned structs! */
 
     /* dlfcn */
 #ifdef GDO_HAVE_DLINFO
@@ -84,16 +74,12 @@ GDO_INLINE bool _gdo_libpath_any_method(bool force_abspath)
 #endif
 
     /* OS specific */
-#ifdef _AIX
+#ifdef GDO_WINAPI
+    if (_gdo_libpath_winapi(force_abspath)) {
+        return true;
+    }
+#elif defined(_AIX)
     if (_gdo_libpath_aix(force_abspath)) {
-        return true;
-    }
-#elif defined(__HAIKU__)
-    if (_gdo_libpath_haiku_hack(force_abspath)) {
-        return true;
-    }
-#elif defined(__OpenBSD__)
-    if (_gdo_libpath_openbsd_hack(force_abspath)) {
         return true;
     }
 #endif
